@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:munit="http://www.mulesoft.org/schema/mule/munit" xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xsi:schemaLocation="
+		http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+		http://www.mulesoft.org/schema/mule/munit-tools  http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
+	<munit:config name="jenkinsgit-test-suite.xml" />
+	<munit:test name="jenkinsgit-test-suite-jenkinsgitFlowTest" doc:id="7fa33a5e-08da-4b94-80ab-ff360955288e" description="Test">
+		<munit:execution >
+			<flow-ref doc:name="Flow-ref to jenkinsgitFlow" doc:id="fa30fb21-3a21-461c-9cf4-acdf78f0b843" name="jenkinsgitFlow"/>
+		</munit:execution>
+		<munit:validation >
+			<munit-tools:assert-that doc:name="Assert that" doc:id="d4416089-98b4-40e6-ac02-61a53d0752a5" expression="#[payload.message]" is="#[MunitTools::equalTo('thanks')]"/>
+		</munit:validation>
+	</munit:test>
+
+
+</mule>
