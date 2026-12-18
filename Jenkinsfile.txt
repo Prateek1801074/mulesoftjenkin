@@ -71,10 +71,10 @@ pipeline {
                         def settings = """<settings>
     <servers>
         <server>
-            <id>Repository</id>
-            <username>~~~Client~~~</username>
-            <password>${xmlEscape(env.ANYPOINT_CLIENT_ID)}~?~${xmlEscape(env.ANYPOINT_CLIENT_SECRET)}</password>
-        </server>
+    <id>anypoint-exchange-v3</id>
+    <username>~~~Client~~~</username>
+    <password>CLIENT_ID~?~CLIENT_SECRET</password>
+</server>
     </servers>
 </settings>"""
 
