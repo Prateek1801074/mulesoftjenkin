@@ -19,12 +19,21 @@ pipeline {
             }
         }
 
-        stage('Environment Check') {
-            steps {
-                bat 'java -version'
-                bat 'mvn -version'
-            }
-        }
+        
+stage('Environment Check') {
+    steps {
+        bat '''
+            echo JAVA_HOME=%JAVA_HOME%
+            echo PATH=%PATH%
+            where java
+            dir "%JAVA_HOME%"
+            dir "%JAVA_HOME%\\bin\\java.exe"
+            java -version
+            mvn -version
+        '''
+    }
+}
+
 
         stage('Maven Build') {
             steps {
