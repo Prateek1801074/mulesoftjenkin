@@ -64,9 +64,7 @@
 						<replicas>1</replicas>
 						<vCores>0.1</vCores>
 
-						<connectedAppClientId>${env.ANYPOINT_CLIENT_ID}</connectedAppClientId>
-						<connectedAppClientSecret>${env.ANYPOINT_CLIENT_SECRET}</connectedAppClientSecret>
-						<connectedAppGrantType>client_credentials</connectedAppGrantType>
+						<server>Repository</server>
 					</cloudhub2Deployment>
 				</configuration>
 
