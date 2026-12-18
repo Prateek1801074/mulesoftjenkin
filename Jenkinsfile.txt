@@ -2,9 +2,9 @@
 pipeline {
     agent any
 
-  tools {
-    jdk 'JDK17'
-}
+    tools {
+        jdk 'JDK17'
+    }
 
     options {
         timestamps()
@@ -19,21 +19,16 @@ pipeline {
             }
         }
 
-        
-stage('Environment Check') {
-    steps {
-        bat '''
-            echo JAVA_HOME=%JAVA_HOME%
-            echo PATH=%PATH%
-            where java
-            dir "%JAVA_HOME%"
-            dir "%JAVA_HOME%\\bin\\java.exe"
-            java -version
-            mvn -version
-        '''
-    }
-}
-
+        stage('Environment Check') {
+            steps {
+                bat '''
+                    echo JAVA_HOME=%JAVA_HOME%
+                    where java
+                    java -version
+                    mvn -version
+                '''
+            }
+        }
 
         stage('Maven Build') {
             steps {
@@ -50,27 +45,30 @@ stage('Environment Check') {
                 )
             }
         }
-    }
 
-stage('Deploy to CloudHub 2.0') {
-    steps {
-        withCredentials([
-            string(credentialsId: 'anypoint-client-id',
-                   variable: 'ANYPOINT_CLIENT_ID'),
-            string(credentialsId: 'anypoint-client-secret',
-                   variable: 'ANYPOINT_CLIENT_SECRET')
-        ]) {
-            script {
-                def xmlEscape = { value ->
-                    value.replace('&', '&amp;')
-                         .replace('<', '&lt;')
-                         .replace('>', '&gt;')
-                         .replace('"', '&quot;')
-                         .replace("'", '&apos;')
-                }
+        stage('Deploy to CloudHub 2.0') {
+            steps {
+                withCredentials([
+                    string(
+                        credentialsId: 'anypoint-client-id',
+                        variable: 'ANYPOINT_CLIENT_ID'
+                    ),
+                    string(
+                        credentialsId: 'anypoint-client-secret',
+                        variable: 'ANYPOINT_CLIENT_SECRET'
+                    )
+                ]) {
+                    script {
+                        def xmlEscape = { value ->
+                            value.replace('&', '&amp;')
+                                 .replace('<', '&lt;')
+                                 .replace('>', '&gt;')
+                                 .replace('"', '&quot;')
+                                 .replace("'", '&apos;')
+                        }
 
-                try {
-                    def settings = """<settings>
+                        try {
+                            def settings = """<settings>
     <servers>
         <server>
             <id>Repository</id>
@@ -80,21 +78,25 @@ stage('Deploy to CloudHub 2.0') {
     </servers>
 </settings>"""
 
-                    writeFile file: 'settings.xml', text: settings
+                            writeFile(
+                                file: 'settings.xml',
+                                text: settings
+                            )
 
-                    bat 'mvn -B -s settings.xml deploy -DmuleDeploy'
-                } finally {
-                    bat 'if exist settings.xml del /f /q settings.xml'
+                            bat 'mvn -B -s settings.xml deploy -DmuleDeploy'
+
+                        } finally {
+                            bat 'if exist settings.xml del /f /q settings.xml'
+                        }
+                    }
                 }
             }
         }
     }
-}
-
 
     post {
         success {
-            echo 'MuleSoft CI pipeline completed successfully!'
+            echo 'MuleSoft CI/CD pipeline completed successfully!'
         }
 
         failure {
@@ -102,7 +104,6 @@ stage('Deploy to CloudHub 2.0') {
         }
 
         always {
-            echo 'Pipeline execution completed.'
             bat 'if exist settings.xml del /f /q settings.xml'
             echo 'Pipeline execution completed.'
         }
