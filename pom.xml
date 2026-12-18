@@ -55,9 +55,7 @@
 						<environment>Sandbox</environment>
 						<target>Cloudhub-US-East-2</target>
 
-						<muleVersion>${app.runtime}</muleVersion>
-						<javaVersion>17</javaVersion>
-						<releaseChannel>EDGE</releaseChannel>
+						<muleVersion>4.13.2:17e</muleVersion>
 
 						<applicationName>jenkinsgit</applicationName>
 
