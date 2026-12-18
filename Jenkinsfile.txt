@@ -52,6 +52,46 @@ stage('Environment Check') {
         }
     }
 
+stage('Deploy to CloudHub 2.0') {
+    steps {
+        withCredentials([
+            string(credentialsId: 'anypoint-client-id',
+                   variable: 'ANYPOINT_CLIENT_ID'),
+            string(credentialsId: 'anypoint-client-secret',
+                   variable: 'ANYPOINT_CLIENT_SECRET')
+        ]) {
+            script {
+                def xmlEscape = { value ->
+                    value.replace('&', '&amp;')
+                         .replace('<', '&lt;')
+                         .replace('>', '&gt;')
+                         .replace('"', '&quot;')
+                         .replace("'", '&apos;')
+                }
+
+                try {
+                    def settings = """<settings>
+    <servers>
+        <server>
+            <id>Repository</id>
+            <username>~~~Client~~~</username>
+            <password>${xmlEscape(env.ANYPOINT_CLIENT_ID)}~?~${xmlEscape(env.ANYPOINT_CLIENT_SECRET)}</password>
+        </server>
+    </servers>
+</settings>"""
+
+                    writeFile file: 'settings.xml', text: settings
+
+                    bat 'mvn -B -s settings.xml deploy -DmuleDeploy'
+                } finally {
+                    bat 'if exist settings.xml del /f /q settings.xml'
+                }
+            }
+        }
+    }
+}
+
+
     post {
         success {
             echo 'MuleSoft CI pipeline completed successfully!'
@@ -62,6 +102,8 @@ stage('Environment Check') {
         }
 
         always {
+            echo 'Pipeline execution completed.'
+            bat 'if exist settings.xml del /f /q settings.xml'
             echo 'Pipeline execution completed.'
         }
     }
