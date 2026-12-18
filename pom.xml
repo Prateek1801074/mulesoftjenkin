@@ -130,11 +130,10 @@
 	</pluginRepositories>
 	<distributionManagement>
 		<repository>
-			<id>Repository</id>
+			<id>anypoint-exchange-v3</id>
 			<name>Anypoint Exchange</name>
-			<url>https://maven.anypoint.mulesoft.com/api/v3/organizations/${project.groupId}/maven</url>
+			<url>https://maven.anypoint.mulesoft.com/api/v3/organizations/a7d0b08c-f531-47a2-9c18-3aa83757c04a/maven</url>
 			<layout>default</layout>
-
 		</repository>
 	</distributionManagement>
 
