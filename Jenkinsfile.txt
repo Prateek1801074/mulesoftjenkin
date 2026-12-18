@@ -46,7 +46,7 @@ pipeline {
             }
         }
 
-        stage('Deploy to CloudHub 2.0') {
+        stage('Publish to Exchange') {
             steps {
                 withCredentials([
                     string(
@@ -59,6 +59,7 @@ pipeline {
                     )
                 ]) {
                     script {
+
                         def xmlEscape = { value ->
                             value.replace('&', '&amp;')
                                  .replace('<', '&lt;')
@@ -67,8 +68,7 @@ pipeline {
                                  .replace("'", '&apos;')
                         }
 
-                        try {
-                            def settings = """<settings>
+                        def settings = """<settings>
     <servers>
         <server>
             <id>Repository</id>
@@ -78,17 +78,16 @@ pipeline {
     </servers>
 </settings>"""
 
-                            writeFile(
-                                file: 'settings.xml',
-                                text: settings
-                            )
+                        writeFile(
+                            file: 'settings.xml',
+                            text: settings
+                        )
 
-                            try {
-                    bat 'mvn -B -s settings.xml deploy'
-                } finally {
-                    bat 'if exist settings.xml del /f /q settings.xml'
-                }
-                        
+                        try {
+                            bat 'mvn -B -s settings.xml deploy'
+                        } finally {
+                            bat 'if exist settings.xml del /f /q settings.xml'
+                        }
                     }
                 }
             }
@@ -96,8 +95,9 @@ pipeline {
     }
 
     post {
+
         success {
-            echo 'MuleSoft CI/CD pipeline completed successfully!'
+            echo 'MuleSoft CI pipeline and Exchange publishing completed successfully!'
         }
 
         failure {
