@@ -83,11 +83,12 @@ pipeline {
                                 text: settings
                             )
 
-                            mvn -B -s settings.xml deploy
-
-                        } finally {
-                            bat 'if exist settings.xml del /f /q settings.xml'
-                        }
+                            try {
+                    bat 'mvn -B -s settings.xml deploy'
+                } finally {
+                    bat 'if exist settings.xml del /f /q settings.xml'
+                }
+                        
                     }
                 }
             }
