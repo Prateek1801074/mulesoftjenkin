@@ -23,6 +23,13 @@ pipeline {
             }
         }
 
+        stage('Set Version') {
+            steps {
+                // Unique version per build; Exchange rejects re-publishing an existing version
+                bat 'mvn -B versions:set -DnewVersion=1.0.%BUILD_NUMBER% -DgenerateBackupPoms=false'
+            }
+        }
+
         stage('Maven Build') {
             steps {
                 echo 'Building MuleSoft application'
@@ -39,21 +46,14 @@ pipeline {
             }
         }
 
-        stage('Publish to Exchange') {
+        stage('Publish & Deploy') {
             steps {
                 withCredentials([
-                    string(
-                        credentialsId: 'anypoint-client-id',
-                        variable: 'ANYPOINT_CLIENT_ID'
-                    ),
-                    string(
-                        credentialsId: 'anypoint-client-secret',
-                        variable: 'ANYPOINT_CLIENT_SECRET'
-                    )
+                    string(credentialsId: 'anypoint-client-id', variable: 'ANYPOINT_CLIENT_ID'),
+                    string(credentialsId: 'anypoint-client-secret', variable: 'ANYPOINT_CLIENT_SECRET')
                 ]) {
                     script {
-                        // Single quotes: Groovy must NOT expand ${env...}.
-                        // Maven expands it from the environment variables set by withCredentials.
+                        // Single quotes: Groovy must NOT expand ${env...}; Maven does it.
                         def settings = '''<settings>
     <servers>
         <server>
@@ -61,7 +61,7 @@ pipeline {
             <username>~~~Client~~~</username>
             <password>${env.ANYPOINT_CLIENT_ID}~?~${env.ANYPOINT_CLIENT_SECRET}</password>
         </server>
-         <server>
+        <server>
             <id>Repository</id>
             <username>~~~Client~~~</username>
             <password>${env.ANYPOINT_CLIENT_ID}~?~${env.ANYPOINT_CLIENT_SECRET}</password>
@@ -72,9 +72,8 @@ pipeline {
                         writeFile file: 'settings.xml', text: settings
 
                         try {
-                            // Unique version per build, because Exchange rejects re-publishing an existing version
-                            bat 'mvn -B versions:set -DnewVersion=1.0.%BUILD_NUMBER% -DgenerateBackupPoms=false'
-                            bat 'mvn -B -s settings.xml deploy -DskipMunitTests -DmuleDeploy'
+                            // Publishes to Exchange, then deploys to CloudHub 2.0 (Runtime Manager)
+                            bat 'mvn -B -s settings.xml deploy -DmuleDeploy -DskipMunitTests'
                         } finally {
                             bat 'if exist settings.xml del /f /q settings.xml'
                         }
@@ -86,7 +85,7 @@ pipeline {
 
     post {
         success {
-            echo 'MuleSoft CI pipeline and Exchange publishing completed successfully!'
+            echo 'Build, Exchange publish and Runtime Manager deployment completed successfully!'
         }
         failure {
             echo 'Pipeline failed. Check Console Output.'
