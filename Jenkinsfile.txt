@@ -72,11 +72,14 @@ pipeline {
                         writeFile file: 'settings.xml', text: settings
 
                         try {
-                            // Publishes to Exchange, then deploys to CloudHub 2.0 (Runtime Manager)
-                            bat 'mvn -B -s settings.xml deploy -DmuleDeploy -DskipMunitTests'
-                        } finally {
-                            bat 'if exist settings.xml del /f /q settings.xml'
-                        }
+    // 1. Publish asset to Exchange (no Mule deploy)
+    bat 'mvn -B -s settings.xml deploy -DskipMunitTests'
+
+    // 2. Deploy that Exchange asset to CloudHub 2.0
+    bat 'mvn -B -s settings.xml mule:deploy -DmuleDeploy -DskipMunitTests'
+} finally {
+    bat 'if exist settings.xml del /f /q settings.xml'
+}
                     }
                 }
             }
