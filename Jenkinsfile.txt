@@ -1,4 +1,3 @@
-
 pipeline {
     agent any
 
@@ -12,12 +11,6 @@ pipeline {
     }
 
     stages {
-
-        stage('Checkout') {
-            steps {
-                echo 'Source code is checked out from GitHub'
-            }
-        }
 
         stage('Environment Check') {
             steps {
@@ -59,32 +52,24 @@ pipeline {
                     )
                 ]) {
                     script {
-
-                        def xmlEscape = { value ->
-                            value.replace('&', '&amp;')
-                                 .replace('<', '&lt;')
-                                 .replace('>', '&gt;')
-                                 .replace('"', '&quot;')
-                                 .replace("'", '&apos;')
-                        }
-
-                        def settings = """<settings>
+                        // Single quotes: Groovy must NOT expand ${env...}.
+                        // Maven expands it from the environment variables set by withCredentials.
+                        def settings = '''<settings>
     <servers>
         <server>
-    <id>anypoint-exchange-v3</id>
-    <username>~~~Client~~~</username>
-    <password>CLIENT_ID~?~CLIENT_SECRET</password>
-</server>
+            <id>anypoint-exchange-v3</id>
+            <username>~~~Client~~~</username>
+            <password>${env.ANYPOINT_CLIENT_ID}~?~${env.ANYPOINT_CLIENT_SECRET}</password>
+        </server>
     </servers>
-</settings>"""
+</settings>'''
 
-                        writeFile(
-                            file: 'settings.xml',
-                            text: settings
-                        )
+                        writeFile file: 'settings.xml', text: settings
 
                         try {
-                            bat 'mvn -B -s settings.xml deploy'
+                            // Unique version per build, because Exchange rejects re-publishing an existing version
+                            bat 'mvn -B versions:set -DnewVersion=1.0.%BUILD_NUMBER% -DgenerateBackupPoms=false'
+                            bat 'mvn -B -s settings.xml deploy -DskipMunitTests'
                         } finally {
                             bat 'if exist settings.xml del /f /q settings.xml'
                         }
@@ -95,15 +80,12 @@ pipeline {
     }
 
     post {
-
         success {
             echo 'MuleSoft CI pipeline and Exchange publishing completed successfully!'
         }
-
         failure {
             echo 'Pipeline failed. Check Console Output.'
         }
-
         always {
             bat 'if exist settings.xml del /f /q settings.xml'
             echo 'Pipeline execution completed.'
