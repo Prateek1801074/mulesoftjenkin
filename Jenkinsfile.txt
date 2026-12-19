@@ -74,7 +74,7 @@ pipeline {
                         try {
                             // Unique version per build, because Exchange rejects re-publishing an existing version
                             bat 'mvn -B versions:set -DnewVersion=1.0.%BUILD_NUMBER% -DgenerateBackupPoms=false'
-                            bat 'mvn -B -s settings.xml deploy -DskipMunitTests'
+                            bat 'mvn -B -s settings.xml deploy -DskipMunitTests -DmuleDeploy'
                         } finally {
                             bat 'if exist settings.xml del /f /q settings.xml'
                         }
