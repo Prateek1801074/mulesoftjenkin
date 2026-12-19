@@ -61,6 +61,11 @@ pipeline {
             <username>~~~Client~~~</username>
             <password>${env.ANYPOINT_CLIENT_ID}~?~${env.ANYPOINT_CLIENT_SECRET}</password>
         </server>
+         <server>
+            <id>Repository</id>
+            <username>~~~Client~~~</username>
+            <password>${env.ANYPOINT_CLIENT_ID}~?~${env.ANYPOINT_CLIENT_SECRET}</password>
+        </server>
     </servers>
 </settings>'''
 
