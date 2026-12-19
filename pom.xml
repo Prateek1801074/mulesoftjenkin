@@ -51,8 +51,7 @@
 					<cloudhub2Deployment>
 						<uri>https://anypoint.mulesoft.com</uri>
 						<provider>MC</provider>
-						<businessGroupId>a7d0b08c-f531-47a2-9c18-3aa83757c04a
-						</businessGroupId>
+						<businessGroupId>a7d0b08c-f531-47a2-9c18-3aa83757c04a</businessGroupId>
 
 						<environment>Sandbox</environment>
 						<target>Cloudhub-US-East-2</target>
