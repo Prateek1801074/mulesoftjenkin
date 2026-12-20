@@ -1,6 +1,9 @@
-
 pipeline {
     agent any
+
+    tools {
+        jdk 'JDK17'
+    }
 
     options {
         timestamps()
@@ -9,16 +12,21 @@ pipeline {
 
     stages {
 
-        stage('Checkout') {
+        stage('Environment Check') {
             steps {
-                echo 'Source code is checked out from GitHub'
+                bat '''
+                    echo JAVA_HOME=%JAVA_HOME%
+                    where java
+                    java -version
+                    mvn -version
+                '''
             }
         }
 
-        stage('Environment Check') {
+        stage('Set Version') {
             steps {
-                bat 'java -version'
-                bat 'mvn -version'
+                // Unique version per build; Exchange rejects re-publishing an existing version
+                bat 'mvn -B versions:set -DnewVersion=1.0.%BUILD_NUMBER% -DgenerateBackupPoms=false'
             }
         }
 
@@ -37,18 +45,58 @@ pipeline {
                 )
             }
         }
+
+        stage('Publish & Deploy') {
+            steps {
+                withCredentials([
+                    string(credentialsId: 'anypoint-client-id', variable: 'ANYPOINT_CLIENT_ID'),
+                    string(credentialsId: 'anypoint-client-secret', variable: 'ANYPOINT_CLIENT_SECRET'),
+                    string(credentialsId: 'api-platform-client-id',variable: 'ANYPOINT_PLATFORM_CLIENT_ID'),
+                    string(credentialsId: 'api-platform-client-secret',variable: 'ANYPOINT_PLATFORM_CLIENT_SECRET')
+                ]) {
+                    script {
+                        // Single quotes: Groovy must NOT expand ${env...}; Maven does it.
+                        def settings = '''<settings>
+    <servers>
+        <server>
+            <id>anypoint-exchange-v3</id>
+            <username>~~~Client~~~</username>
+            <password>${env.ANYPOINT_CLIENT_ID}~?~${env.ANYPOINT_CLIENT_SECRET}</password>
+        </server>
+        <server>
+            <id>Repository</id>
+            <username>~~~Client~~~</username>
+            <password>${env.ANYPOINT_CLIENT_ID}~?~${env.ANYPOINT_CLIENT_SECRET}</password>
+        </server>
+    </servers>
+</settings>'''
+
+                        writeFile file: 'settings.xml', text: settings
+
+                        try {
+    // 1. Publish asset to Exchange (no Mule deploy)
+    bat 'mvn -B -s settings.xml deploy -DskipMunitTests'
+
+    // 2. Deploy that Exchange asset to CloudHub 2.0
+    bat 'mvn -B -s settings.xml mule:deploy -DmuleDeploy -DskipMunitTests'
+} finally {
+    bat 'if exist settings.xml del /f /q settings.xml'
+}
+                    }
+                }
+            }
+        }
     }
 
     post {
         success {
-            echo 'MuleSoft CI pipeline completed successfully!'
+            echo 'Build, Exchange publish and Runtime Manager deployment completed successfully!'
         }
-
         failure {
             echo 'Pipeline failed. Check Console Output.'
         }
-
         always {
+            bat 'if exist settings.xml del /f /q settings.xml'
             echo 'Pipeline execution completed.'
         }
     }

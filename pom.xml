@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
 	<modelVersion>4.0.0</modelVersion>
 
-	<groupId>com.mycompany</groupId>
+	<groupId>a7d0b08c-f531-47a2-9c18-3aa83757c04a</groupId>
 	<artifactId>jenkinsgit</artifactId>
 	<version>1.0.0-SNAPSHOT</version>
 	<packaging>mule-application</packaging>
@@ -15,10 +17,25 @@
 
 		<app.runtime>4.11.0</app.runtime>
 		<mule.maven.plugin.version>4.7.0</mule.maven.plugin.version>
+		<munit.version>3.7.6</munit.version>
 	</properties>
 
 	<build>
 		<plugins>
+			<plugin>
+				<groupId>com.mulesoft.munit.tools</groupId>
+				<artifactId>munit-maven-plugin</artifactId>
+				<version>${munit.version}</version>
+				<executions>
+					<execution>
+						<id>test</id>
+						<phase>test</phase>
+						<goals>
+							<goal>test</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-clean-plugin</artifactId>
@@ -29,22 +46,34 @@
 				<artifactId>mule-maven-plugin</artifactId>
 				<version>${mule.maven.plugin.version}</version>
 				<extensions>true</extensions>
-			
-<configuration>
-    <cloudHubDeployment>
-        <uri>https://anypoint.mulesoft.com</uri>
 
-        <muleVersion>${mule.version}</muleVersion>
-        	<username>${anypoint.username}</username>
-						<password>${anypoint.password}</password>
-        <environment>${env}</environment>
-        <applicationName>${appname}</applicationName>
-        <businessGroup>${business}</businessGroup>
-        <workerType>${vCore}</workerType>
-        <workers>${workers}</workers>
-        <objectStoreV2>true</objectStoreV2>
-    </cloudHubDeployment>
-</configuration>
+				<configuration>
+					<cloudhub2Deployment>
+						<uri>https://anypoint.mulesoft.com</uri>
+						<provider>MC</provider>
+						<businessGroupId>a7d0b08c-f531-47a2-9c18-3aa83757c04a</businessGroupId>
+						<properties>
+							<anypoint.platform.client_id>${env.ANYPOINT_PLATFORM_CLIENT_ID}</anypoint.platform.client_id>
+						</properties>
+
+						<secureProperties>
+							<anypoint.platform.client_secret>${env.ANYPOINT_PLATFORM_CLIENT_SECRET}</anypoint.platform.client_secret>
+						</secureProperties>
+						<environment>Sandbox</environment>
+						<target>Cloudhub-US-East-2</target>
+
+						<muleVersion>4.13.2:17e</muleVersion>
+						<releaseChannel>EDGE</releaseChannel>
+						<javaVersion>17</javaVersion>
+
+						<applicationName>jenkinsgit</applicationName>
+
+						<replicas>1</replicas>
+						<vCores>0.1</vCores>
+
+						<server>Repository</server>
+					</cloudhub2Deployment>
+				</configuration>
 
 			</plugin>
 		</plugins>
@@ -56,6 +85,21 @@
 			<artifactId>mule-http-connector</artifactId>
 			<version>1.11.1</version>
 			<classifier>mule-plugin</classifier>
+		</dependency>
+		<dependency>
+			<groupId>com.mulesoft.munit</groupId>
+			<artifactId>munit-runner</artifactId>
+			<version>${munit.version}</version>
+			<classifier>mule-plugin</classifier>
+			<scope>test</scope>
+		</dependency>
+
+		<dependency>
+			<groupId>com.mulesoft.munit</groupId>
+			<artifactId>munit-tools</artifactId>
+			<version>${munit.version}</version>
+			<classifier>mule-plugin</classifier>
+			<scope>test</scope>
 		</dependency>
 		<dependency>
 			<groupId>org.mule.connectors</groupId>
@@ -91,5 +135,13 @@
 			</snapshots>
 		</pluginRepository>
 	</pluginRepositories>
+	<distributionManagement>
+		<repository>
+			<id>anypoint-exchange-v3</id>
+			<name>Anypoint Exchange</name>
+			<url>https://maven.anypoint.mulesoft.com/api/v3/organizations/a7d0b08c-f531-47a2-9c18-3aa83757c04a/maven</url>
+			<layout>default</layout>
+		</repository>
+	</distributionManagement>
 
 </project>
