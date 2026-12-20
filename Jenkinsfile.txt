@@ -41,11 +41,9 @@ pipeline {
                 ]) {
                     bat '''
                         @echo off
-
                         if not exist "src\\main\\resources\\configurations" (
                             mkdir "src\\main\\resources\\configurations"
                         )
-
                         copy /Y "%DB_SECURE_FILE%" "src\\main\\resources\\configurations\\secure.properties"
                     '''
                 }
@@ -61,7 +59,6 @@ pipeline {
         stage('Maven Build') {
             steps {
                 echo 'Building MuleSoft application'
-
                 bat 'mvn -B clean package -DskipMunitTests'
             }
         }
@@ -78,21 +75,12 @@ pipeline {
         stage('Publish & Deploy') {
             steps {
                 withCredentials([
-                    string(
-                        credentialsId: 'anypoint-client-id',
-                        variable: 'ANYPOINT_CLIENT_ID'
-                    ),
-
-                    string(
-                        credentialsId: 'anypoint-client-secret',
-                        variable: 'ANYPOINT_CLIENT_SECRET'
-                    )
+                    string(credentialsId: 'anypoint-client-id',
+                           variable: 'ANYPOINT_CLIENT_ID'),
+                    string(credentialsId: 'anypoint-client-secret',
+                           variable: 'ANYPOINT_CLIENT_SECRET')
                 ]) {
-
                     script {
-
-                        // Create Maven settings.xml using Jenkins credentials
-
                         def settings = """<?xml version="1.0" encoding="UTF-8"?>
 <settings>
     <servers>
@@ -101,7 +89,6 @@ pipeline {
             <username>~~~Client~~~</username>
             <password>${env.ANYPOINT_CLIENT_ID}~?~${env.ANYPOINT_CLIENT_SECRET}</password>
         </server>
-
         <server>
             <id>Repository</id>
             <username>~~~Client~~~</username>
@@ -110,37 +97,21 @@ pipeline {
     </servers>
 </settings>"""
 
-                        writeFile(
-                            file: 'settings.xml',
-                            text: settings
-                        )
+                        writeFile file: 'settings.xml', text: settings
+                    }
 
-                        try {
+                    try {
+                        echo 'Publishing application to Anypoint Exchange'
+                        bat 'mvn -B -s settings.xml deploy -DskipMunitTests'
 
-                            // Publish application to Anypoint Exchange
+                        echo 'Deploying application to CloudHub 2.0'
+                        bat 'mvn -B -s settings.xml mule:deploy -DmuleDeploy -DskipMunitTests'
 
-                            echo 'Publishing application to Anypoint Exchange'
-
-                            bat 'mvn -B -s settings.xml deploy -DskipMunitTests'
-
-                            // Deploy application to CloudHub 2.0
-
-                            echo 'Deploying application to CloudHub 2.0'
-
-                            bat 'mvn -B -s settings.xml mule:deploy -DmuleDeploy -DskipMunitTests'
-
-                        } finally {
-
-                            // Remove temporary Maven credentials file
-
-                            bat '''
-                                @echo off
-
-                                if exist settings.xml (
-                                    del /f /q settings.xml
-                                )
-                            '''
-                        }
+                    } finally {
+                        bat '''
+                            @echo off
+                            if exist settings.xml del /f /q settings.xml
+                        '''
                     }
                 }
             }
@@ -148,31 +119,23 @@ pipeline {
     }
 
     post {
-
         success {
             echo 'Build, Exchange publishing and CloudHub 2.0 deployment completed successfully!'
         }
 
         failure {
-            echo 'Pipeline failed. Check Console Output for the error.'
+            echo 'Pipeline failed. Check Console Output.'
         }
 
         always {
-
-            // Clean sensitive files from Jenkins workspace
-
             bat '''
                 @echo off
-
-                if exist settings.xml (
-                    del /f /q settings.xml
-                )
+                if exist settings.xml del /f /q settings.xml
 
                 if exist "src\\main\\resources\\configurations\\secure.properties" (
                     del /f /q "src\\main\\resources\\configurations\\secure.properties"
                 )
             '''
-
             echo 'Pipeline execution completed.'
         }
     }
