@@ -50,7 +50,9 @@ pipeline {
             steps {
                 withCredentials([
                     string(credentialsId: 'anypoint-client-id', variable: 'ANYPOINT_CLIENT_ID'),
-                    string(credentialsId: 'anypoint-client-secret', variable: 'ANYPOINT_CLIENT_SECRET')
+                    string(credentialsId: 'anypoint-client-secret', variable: 'ANYPOINT_CLIENT_SECRET'),
+                    string(credentialsId: 'api-platform-client-id',variable: 'ANYPOINT_PLATFORM_CLIENT_ID'),
+                    string(credentialsId: 'api-platform-client-secret',variable: 'ANYPOINT_PLATFORM_CLIENT_SECRET')
                 ]) {
                     script {
                         // Single quotes: Groovy must NOT expand ${env...}; Maven does it.
