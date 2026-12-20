@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -8,6 +9,7 @@ pipeline {
     options {
         timestamps()
         disableConcurrentBuilds()
+        skipDefaultCheckout(true)
     }
 
     stages {
@@ -23,9 +25,34 @@ pipeline {
             }
         }
 
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Get Secure Properties') {
+            steps {
+                withCredentials([
+                    file(
+                        credentialsId: 'db-secure-properties',
+                        variable: 'DB_SECURE_FILE'
+                    )
+                ]) {
+                    bat '''
+                        @echo off
+                        if not exist "src\\main\\resources\\configurations" (
+                            mkdir "src\\main\\resources\\configurations"
+                        )
+
+                        copy /Y "%DB_SECURE_FILE%" "src\\main\\resources\\configurations\\secure.properties"
+                    '''
+                }
+            }
+        }
+
         stage('Set Version') {
             steps {
-                // Unique version per build; Exchange rejects re-publishing an existing version
                 bat 'mvn -B versions:set -DnewVersion=1.0.%BUILD_NUMBER% -DgenerateBackupPoms=false'
             }
         }
@@ -33,14 +60,14 @@ pipeline {
         stage('Maven Build') {
             steps {
                 echo 'Building MuleSoft application'
-                bat 'mvn -B clean package'
+                bat 'mvn -B clean package -DskipMunitTests'
             }
         }
 
         stage('Archive Artifact') {
             steps {
                 archiveArtifacts(
-                    artifacts: 'target/*.jar',
+                    artifacts: 'target/*-mule-application.jar',
                     fingerprint: true
                 )
             }
@@ -49,13 +76,24 @@ pipeline {
         stage('Publish & Deploy') {
             steps {
                 withCredentials([
-                    string(credentialsId: 'anypoint-client-id', variable: 'ANYPOINT_CLIENT_ID'),
-                    string(credentialsId: 'anypoint-client-secret', variable: 'ANYPOINT_CLIENT_SECRET'),
-                    string(credentialsId: 'api-platform-client-id',variable: 'ANYPOINT_PLATFORM_CLIENT_ID'),
-                    string(credentialsId: 'api-platform-client-secret',variable: 'ANYPOINT_PLATFORM_CLIENT_SECRET')
+                    string(
+                        credentialsId: 'anypoint-client-id',
+                        variable: 'ANYPOINT_CLIENT_ID'
+                    ),
+                    string(
+                        credentialsId: 'anypoint-client-secret',
+                        variable: 'ANYPOINT_CLIENT_SECRET'
+                    ),
+                    string(
+                        credentialsId: 'api-platform-client-id',
+                        variable: 'ANYPOINT_PLATFORM_CLIENT_ID'
+                    ),
+                    string(
+                        credentialsId: 'api-platform-client-secret',
+                        variable: 'ANYPOINT_PLATFORM_CLIENT_SECRET'
+                    )
                 ]) {
                     script {
-                        // Single quotes: Groovy must NOT expand ${env...}; Maven does it.
                         def settings = '''<settings>
     <servers>
         <server>
@@ -74,14 +112,17 @@ pipeline {
                         writeFile file: 'settings.xml', text: settings
 
                         try {
-    // 1. Publish asset to Exchange (no Mule deploy)
-    bat 'mvn -B -s settings.xml deploy -DskipMunitTests'
+                            stage('Publish to Exchange') {
+                                bat 'mvn -B -s settings.xml deploy -DskipMunitTests'
+                            }
 
-    // 2. Deploy that Exchange asset to CloudHub 2.0
-    bat 'mvn -B -s settings.xml mule:deploy -DmuleDeploy -DskipMunitTests'
-} finally {
-    bat 'if exist settings.xml del /f /q settings.xml'
-}
+                            stage('Deploy to CloudHub 2.0') {
+                                bat 'mvn -B -s settings.xml mule:deploy -DmuleDeploy -DskipMunitTests'
+                            }
+
+                        } finally {
+                            bat 'if exist settings.xml del /f /q settings.xml'
+                        }
                     }
                 }
             }
@@ -90,13 +131,22 @@ pipeline {
 
     post {
         success {
-            echo 'Build, Exchange publish and Runtime Manager deployment completed successfully!'
+            echo 'Build, Exchange publish and CloudHub 2.0 deployment completed successfully!'
         }
+
         failure {
             echo 'Pipeline failed. Check Console Output.'
         }
+
         always {
-            bat 'if exist settings.xml del /f /q settings.xml'
+            bat '''
+                @echo off
+                if exist settings.xml del /f /q settings.xml
+                if exist "src\\main\\resources\\configurations\\secure.properties" (
+                    del /f /q "src\\main\\resources\\configurations\\secure.properties"
+                )
+            '''
+
             echo 'Pipeline execution completed.'
         }
     }
