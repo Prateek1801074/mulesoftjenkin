@@ -52,7 +52,13 @@
 						<uri>https://anypoint.mulesoft.com</uri>
 						<provider>MC</provider>
 						<businessGroupId>a7d0b08c-f531-47a2-9c18-3aa83757c04a</businessGroupId>
+						<properties>
+							<anypoint.platform.client_id>${env.ANYPOINT_PLATFORM_CLIENT_ID}</anypoint.platform.client_id>
+						</properties>
 
+						<secureProperties>
+							<anypoint.platform.client_secret>${env.ANYPOINT_PLATFORM_CLIENT_SECRET}</anypoint.platform.client_secret>
+						</secureProperties>
 						<environment>Sandbox</environment>
 						<target>Cloudhub-US-East-2</target>
 
